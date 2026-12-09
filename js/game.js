@@ -155,17 +155,17 @@
   // Путь звезды в счётчик: 0–0.22 — вспышка и раздувание на месте с перелётом,
   // дальше — дуга с разгоном, к концу звезда сжимается до размера ячейки.
   function flyPos(f) {
-    const t = Math.min(1, f.t);
+    const t = Math.min(1, f.t), s = f.s || 1;
     if (t < 0.22) {
       const k = t / 0.22, el = 1 - Math.cos(k * Math.PI * 2.5) * Math.exp(-k * 4);
-      return { x: f.x0, y: f.y0 - k * 18, r: 30 + 26 * el };
+      return { x: f.x0, y: f.y0 - k * 18 * s, r: (30 + 26 * el) * s };
     }
     const e = Math.pow((t - 0.22) / 0.78, 1.9);
     const side = f.tx > f.x0 ? -1 : 1;
     return {
-      x: f.x0 + (f.tx - f.x0) * e + Math.sin(e * Math.PI) * 110 * side,
-      y: f.y0 - 18 + (f.ty - f.y0 + 18) * e - Math.sin(e * Math.PI) * 140,
-      r: 56 - e * 36,
+      x: f.x0 + (f.tx - f.x0) * e + Math.sin(e * Math.PI) * 110 * side * s,
+      y: f.y0 - 18 * s + (f.ty - f.y0 + 18 * s) * e - Math.sin(e * Math.PI) * 140 * s,
+      r: (56 - e * 36) * s,
     };
   }
   let board = { amp: 0, t: 9, dir: 1 };
@@ -218,6 +218,16 @@
       bt.w *= f.s;
       bt.h *= f.s;
     }
+  }
+
+  // Окно в уменьшенном масштабе: искры, монеты и надписи, запущенные из него (в кадре или по нажатию кнопки),
+  // появляются там, где они на экране, и того же масштаба, что окно.
+  let fxXf = null;
+  const fxS = () => (fxXf ? fxXf.s : 1);
+  function windowed(f, fn) {
+    const inFx = (g) => { const prev = fxXf; fxXf = f; try { return g(); } finally { fxXf = prev; } };
+    inFx(() => xformed(f, fn));
+    for (const bt of buttons) { const go = bt.go; bt.go = (...a) => inFx(() => go(...a)); }
   }
 
   function ui(key, x, y, w, h, fn) {
@@ -323,11 +333,13 @@
 
   // ---------- эффекты ----------
   function burst(x, y, n, colors, speed = 420, kind = 'dot', gravity = 700) {
+    [x, y] = mapWith(fxXf, x, y);
+    speed *= fxS(); gravity *= fxS();
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, v = speed * (0.3 + Math.random() * 0.7);
       particles.push({
         x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: gravity, life: 0.6 + Math.random() * 0.6, age: 0,
-        r: 5 + Math.random() * 8, color: colors[i % colors.length], kind, rot: Math.random() * TAU,
+        r: (5 + Math.random() * 8) * fxS(), color: colors[i % colors.length], kind, rot: Math.random() * TAU,
       });
     }
   }
@@ -385,11 +397,12 @@
     }
   }
   // расходящееся кольцо-вспышка
-  const ring = (x, y, color = '#fff', size = 90, life = 0.45) => particles.push({ x, y, vx: 0, vy: 0, g: 0, life, age: 0, r: size, color, kind: 'ring', rot: 0 });
+  const ring = (x, y, color = '#fff', size = 90, life = 0.45) => { [x, y] = mapWith(fxXf, x, y); particles.push({ x, y, vx: 0, vy: 0, g: 0, life, age: 0, r: size * fxS(), color, kind: 'ring', rot: 0 }); };
   const confetti = (x, y) => burst(x, y, 70, ['#ff5a4e', '#ffd21f', '#55e06a', '#3fb6ff', '#ff6fb5'], 800, 'paper', 900);
   // надписи живут подольше и не мельче 48, чтобы их успевали прочитать
-  const popup = (str, x, y, color = '#fff', size = 64, life = 1.1) => popups.push({ str, x, y, color, size: Math.max(48, size * 1.1), age: 0, life: Math.max(1.2, life * 1.5) });
+  const popup = (str, x, y, color = '#fff', size = 64, life = 1.1) => { [x, y] = mapWith(fxXf, x, y); popups.push({ str, x, y, color, size: Math.max(48, size * 1.1), age: 0, life: Math.max(1.2, life * 1.5) }); };
   function sendCoins(x, y, n) {
+    [x, y] = mapWith(fxXf, x, y);
     // n — сумма; монеток летит до 14, каждая несёт свою долю суммы
     const count = Math.max(1, Math.min(14, Math.ceil(n / 5)));
     for (let i = 0; i < count; i++) {
@@ -1599,7 +1612,7 @@
     });
     shopArea = null;
     if (shopTab === 'up') {
-      if (L) xformed({ cx: 0, cy: 0, dx: cx - 360 * 0.8, dy: -88, s: 0.8 }, drawUpgrades);   // в горизонтальном три карточки умещаются под вкладками (до y≈690)
+      if (L) windowed({ cx: 0, cy: 0, dx: cx - 360 * 0.8, dy: -88, s: 0.8 }, drawUpgrades);   // в горизонтальном три карточки умещаются под вкладками (до y≈690)
       else drawUpgrades();
       return;
     }
@@ -2163,6 +2176,8 @@
   const chestNewFx = () => ({ ready: true, previous: 0, t: 0, landed: false, opened: false, shook: 0, coins: [], particles: [], received: 0, pulseAt: -10, soundAt: -10 });
   const chestParticle = (f, kind, at, x, y, vx, vy, life, size, phase) => f.particles.push({ kind, at, x, y, vx, vy, life, size, phase });
 
+  // где счётчик монет в координатах окна сундука
+  const chestHome = () => (curXf ? { x: (coinIcon.x - curXf.cx - curXf.dx) / curXf.s + curXf.cx, y: (coinIcon.y - curXf.cy - curXf.dy) / curXf.s + curXf.cy } : coinIcon);
   // траектория монеты считается формулой: пропуск кадров её не ломает
   function chestCoinPosition(p, age) {
     const t = Math.max(0, Math.min(age, p.magnet));
@@ -2171,10 +2186,10 @@
     if (!p.collect || age <= p.magnet) return { x, y };
     const u = chestClamp((age - p.magnet) / p.flight);
     const q = u * u * (3 - 2 * u);
-    const inv = 1 - q;
+    const inv = 1 - q, home = chestHome();
     return {
-      x: inv * inv * x + 2 * inv * q * (x - 100) + q * q * 70,
-      y: inv * inv * y + 2 * inv * q * (y - 210) + q * q * 56,
+      x: inv * inv * x + 2 * inv * q * (x - 100) + q * q * home.x,
+      y: inv * inv * y + 2 * inv * q * (y - 210) + q * q * home.y,
     };
   }
 
@@ -2405,11 +2420,12 @@
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = (1 - p) * 0.8;
       const r = 35 + p * 35;
-      c.drawImage(gfx.halo, 70 - r, 56 - r, r * 2, r * 2);
+      const home = chestHome();
+      c.drawImage(gfx.halo, home.x - r, home.y - r, r * 2, r * 2);
       c.strokeStyle = '#fff2a5';
       c.lineWidth = 3 * (1 - p) + 1;
       c.beginPath();
-      c.arc(70, 56, 19 + p * 32, 0, Math.PI * 2);
+      c.arc(home.x, home.y, 19 + p * 32, 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
@@ -2563,14 +2579,20 @@
           if (t > 1.6 && !win.sent[i]) {
             win.sent[i] = true;
             const [fx, fy] = mapWith(curXf, x, y), [gx, gy] = mapWith(curXf, win.tx, win.ty);
-            flyStars.push({ x0: fx, y0: fy, tx: gx, ty: gy, t: 0, k: i, rot: 0, ui: true });
+            flyStars.push({ x0: fx, y0: fy, tx: gx, ty: gy, t: 0, k: i, rot: 0, ui: true, s: curXf ? curXf.s : 1 });
           }
         }
       }
-      // счётчик звёзд сверху: число растёт, когда звезда долетает
+      // счётчик звёзд прямо над окном: при любом размере экрана виден целиком; число растёт, когда звезда долетает
       const shownTotal = win.base + Math.min(win.landed, win.gain);
-      A.text(c, String(shownTotal), 684, 78, 44, '#fff', 'right');
-      win.tx = 684 - c.measureText(String(shownTotal)).width - 44;
+      A.text(c, '', 0, 0, 48);
+      const tw = c.measureText(String(shownTotal)).width, pw = tw + 128, pl = 360 - pw / 2;
+      win.tx = pl + 46;
+      win.ty = 206;
+      A.rr(c, pl, 168, pw, 76, 38);
+      c.fillStyle = 'rgba(25,2,42,.75)';
+      c.fill();
+      A.text(c, String(shownTotal), pl + 88, 208, 48, '#fff', 'left');
       A.star(c, win.tx, win.ty, 28 * (1 + win.pop * 0.45), true);
       if (!win.daily && !win.reward) drawChestProgress(360, 630);
       if (!win.land) {
@@ -2621,7 +2643,7 @@
           // подпись и значок/цена — одной группой строго по центру кнопки
           A.text(c, '', 0, 0, 38);
           const tw = c.measureText(window.I18n.t(o.label)).width;
-          A.text(c, String(o.price || ''), 0, 0, 34);
+          A.text(c, '', 0, 0, 34);
           const pw = o.ad ? 0 : c.measureText(String(o.price)).width;
           const accW = o.ad ? 105 : pw + 12 + 52, total = tw + 26 + accW, x0 = 360 - total / 2;
           A.text(c, o.label, x0, cy, 38, '#fff', 'left');
@@ -2861,9 +2883,10 @@
           if (win) { win.landed++; win.pop = 1; }
         } else { hudLit = Math.max(hudLit, f.k + 1); hudPop[f.k] = 1; }
         S.starLand(n);
-        burst(f.tx, f.ty, 24, ['#ffe45c', '#fff', '#ffb400'], 380, 'star', 0);
-        ring(f.tx, f.ty, '#ffe45c', 80, 0.45);
-        ring(f.tx, f.ty, '#fff', 46, 0.28);
+        const fs = f.s || 1;
+        burst(f.tx, f.ty, 24, ['#ffe45c', '#fff', '#ffb400'], 380 * fs, 'star', 0);
+        ring(f.tx, f.ty, '#ffe45c', 80 * fs, 0.45);
+        ring(f.tx, f.ty, '#fff', 46 * fs, 0.28);
         rays.push({ x: f.tx, y: f.ty, age: 0, life: 0.55 });
         shake = Math.max(shake, 0.12);
         if (!f.ui) popup('+1', f.tx + 34, f.ty - 24, '#ffe45c', 36, 0.7);
@@ -2955,7 +2978,7 @@
     else drawPlay();
     if (modal) {
       // в горизонтальном мире окна уменьшаются и садятся по центру; пауза только сдвигается
-      if (landNow) xformed({ cx: 360, cy: 640, dx: P.W / 2 - 360, dy: P.H / 2 - 640, s: 0.62 }, drawModal);
+      if (landNow) windowed({ cx: 360, cy: 640, dx: P.W / 2 - 360, dy: P.H / 2 - 640, s: 0.62 }, drawModal);
       else drawModal();
     }
     if (devLayout) drawLayoutFrames();
