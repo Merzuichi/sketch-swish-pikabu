@@ -36,6 +36,7 @@
     'Классика': 'Classic', 'Пончик': 'Donut', 'Земля': 'Earth', 'Тыква': 'Pumpkin', 'Боулинг': 'Bowling', 'Волейбол': 'Volleyball', 'Арбуз': 'Watermelon', 'Диско': 'Disco', 'Капсула': 'Capsule', 'Звёздный щит': 'Star Shield', 'Котик': 'Kitty', 'Пёсик': 'Doggy', 'Мятный': 'Mint', 'Ягодка': 'Berry', 'Космос': 'Cosmos', 'Золотой': 'Golden', 'Ураган': 'Storm',
     'Портал': 'Portal', 'Шестерня': 'Gear', 'Белая': 'White', 'Яд': 'Toxic', 'Оранжевая': 'Orange', 'Небо': 'Sky',
     'Радуга': 'Rainbow', 'Неон': 'Neon', 'Пламя': 'Blaze', 'Лёд': 'Ice', 'Конфетти': 'Confetti', 'Мел': 'Chalk', 'Галактика': 'Galaxy', 'Золото': 'Gold', 'ВЫХОД': 'OUT', 'ВХОД': 'IN',
+    'ПАУЗА': 'PAUSE', 'НАДЕТ': 'IN USE', 'НАВСЕГДА': 'FOREVER', 'НА 3 УРОВНЯ': 'FOR 3 LEVELS',
     // подсказки уровней
     'Нарисуй горку к кольцу': 'Draw a ramp to the hoop', 'Собери все звёзды': 'Collect all the stars',
     'Обойди балку': 'Get around the beam', 'Не задень бомбу!': "Don't touch the bomb!", 'Стена на пути': 'A wall in the way',

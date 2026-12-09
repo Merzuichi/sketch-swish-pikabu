@@ -283,9 +283,7 @@
     b.rot += b.w * dt;
 
     sim.rest = Math.hypot(b.vx, b.vy) < 30 ? sim.rest + dt : 0;
-    // застрял: за 0,7 с мяч не отошёл от одной точки дальше чем на 10 px (дрожит в «ловушке» или лежит)
-    if (!sim.anchor || Math.hypot(b.x - sim.anchor.x, b.y - sim.anchor.y) > 10) sim.anchor = { x: b.x, y: b.y, t: sim.t };
-    const stuck = sim.rest > 1.5 || sim.t - sim.anchor.t > 0.7;
+    const stuck = sim.rest > 1.5;   // мяч лежит
     // вниз мяч проваливается: ждём, пока он уйдёт за экран
     if (b.y > P.H + 200 || stuck || sim.t > 12) {
       sim.result = 'lose';
@@ -293,37 +291,14 @@
     }
   };
 
-  // Мяч застрял, катается туда-сюда, качается на воде или прыгает на месте? Игра зовёт это раз в кадр.
-  // При подозрении просчитываем полёт до конца на копии: если мяч всё равно не попадёт — sim.doomed
-  // (игра показывает палец на «заново»), и через P.DOOM секунд — проигрыш. Верный бросок так не отнять.
-  P.DOOM = 0.7;
+  // Долго ничего не происходит: мяч топчется на одном месте. Игра зовёт это раз в кадр и по sim.idle
+  // показывает палец на «заново». Проигрыша это не включает: игрок ещё может дорисовать линию.
+  P.IDLE = 2.5;
   P.watch = function (sim) {
-    if (!sim.started || sim.result) return;
-    const b = sim.ball, H = sim.hist || (sim.hist = []);
-    if (sim.seenLines !== sim.lines.length) { sim.seenLines = sim.lines.length; sim.doomed = 0; sim.checkAt = 0; }   // дорисовали линию — всё может измениться
-    if (sim.doomed) {
-      if (sim.t - sim.doomed > P.DOOM) { sim.result = 'lose'; sim.reason = 'stuck'; }
-      return;
-    }
-    if (H.length && sim.t - H[H.length - 1][0] < 0.08) return;
-    H.push([sim.t, b.x, b.y]);
-    while (sim.t - H[0][0] > 1.2) H.shift();
-    if (sim.t < (sim.checkAt || 0)) return;
-    const box = (sec) => {
-      const p = H.filter((q) => sim.t - q[0] <= sec + 0.02);
-      if (sim.t - p[0][0] < sec - 0.12) return null;
-      const xs = p.map((q) => q[1]), ys = p.map((q) => q[2]);
-      return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-    };
-    const short = box(0.5), long = box(1.1);
-    const slow = (short && short[0] < 45 && short[1] < 45) || (long && long[0] < 330 && long[1] < 230) || sim.t > 4;
-    if (!slow) return;
-    sim.checkAt = sim.t + 0.4;
-    const { hist, events, ...rest } = sim, probe = JSON.parse(JSON.stringify(rest)), t0 = sim.t;
-    probe.events = [];
-    while (!probe.result) { P.step(probe); probe.events.length = 0; }
-    // обречён и сам закончит нескоро; если до конца меньше секунды — пусть долетает сам
-    if (probe.result !== 'win' && probe.t - t0 > 0.5) sim.doomed = sim.t;
+    if (!sim.started || sim.result) { sim.idle = false; return; }
+    const b = sim.ball, s = sim.spot;
+    if (!s || s.n !== sim.lines.length || Math.hypot(b.x - s.x, b.y - s.y) > 70) sim.spot = { x: b.x, y: b.y, t: sim.t, n: sim.lines.length };
+    sim.idle = sim.t - sim.spot.t > P.IDLE;
   };
 
   if (typeof module !== 'undefined') module.exports = P;

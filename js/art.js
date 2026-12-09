@@ -186,13 +186,32 @@
     if (!cv) {
       cv = document.createElement('canvas');
       cv.width = cv.height = SPRITE_R * 2 + 8;
-      const g = cv.getContext('2d');
+      // холст в обычной памяти: не ждём видеокарту и не теряем картинку, если её контекст сбросится
+      const g = cv.getContext('2d', { willReadFrequently: true });
       g.translate(SPRITE_R + 4, SPRITE_R + 4);
       paint(g, SPRITE_R);
       if (juicy) juice(g, cv.width);
       cache.set(key, cv);
     }
     return cv;
+  }
+
+  function resized(src, w) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = w;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, w, w);
+    return cv;
+  }
+
+  // Качественное сжатие большого спрайта в каждом кадре вешает видеокарту (в магазине десятки мячей),
+  // поэтому уменьшенные вдвое копии делаются один раз, а рисуется ближайшая подходящая.
+  function drawSprite(c, cv, size) {
+    const m = c.getTransform(), need = size * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+    while (cv.width / 2 >= need && cv.width > 48) cv = cv.half || (cv.half = resized(cv, cv.width / 2));
+    c.imageSmoothingQuality = 'low';
+    c.drawImage(cv, -size / 2, -size / 2, size, size);
   }
 
   // Сочность фактуры мяча: поднимаем насыщенность и контраст пикселей один раз при создании спрайта
@@ -1102,7 +1121,6 @@
     }
     const size = (SPRITE_R * 2 + 8) * (r / SPRITE_R);
     c.save();
-    c.imageSmoothingQuality = 'high';
     c.translate(x, y);
     // сплющивание вдоль направления удара
     if (stretch > 0.005) {
@@ -1123,7 +1141,7 @@
     if (skin.dog) { c.save(); c.rotate(rot); dogBehind(c, r, T, 0, mood); c.restore(); }
     c.save();
     c.rotate(rot - 0.35);
-    c.drawImage(sprite('skin-' + skin.id, (g, R) => paintSkin(g, R, skin), true), -size / 2, -size / 2, size, size);
+    drawSprite(c, sprite('skin-' + skin.id, (g, R) => paintSkin(g, R, skin), true), size);
     c.restore();
     if (skin.earth) {
       c.save();
@@ -1131,7 +1149,7 @@
       earthClouds(c, r, T);
       c.restore();
     }
-    c.drawImage(sprite('light-' + skin.id, (g, R) => paintLight(g, R, skin)), -size / 2, -size / 2, size, size);
+    drawSprite(c, sprite('light-' + skin.id, (g, R) => paintLight(g, R, skin)), size);
     if (skin.disco) {
       c.save();
       c.rotate(rot - 0.35);
@@ -1737,8 +1755,8 @@
     c.closePath();
     c.save();
     c.clip();
-    c.drawImage(sprite('skin-' + skin.id, (g, R) => paintSkin(g, R, skin), true), -size / 2, -size / 2, size, size);
-    c.drawImage(sprite('light-' + skin.id, (g, R) => paintLight(g, R, skin)), -size / 2, -size / 2, size, size);
+    drawSprite(c, sprite('skin-' + skin.id, (g, R) => paintSkin(g, R, skin), true), size);
+    drawSprite(c, sprite('light-' + skin.id, (g, R) => paintLight(g, R, skin)), size);
     c.restore();
     c.lineWidth = 4;
     c.lineJoin = 'round';

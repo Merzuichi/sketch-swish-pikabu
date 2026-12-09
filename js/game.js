@@ -1701,12 +1701,14 @@
         // витрина цвета скина: мягкое пятно за мячом
         c.save();
         A.rr(c, x, y, cw, ch, 40);
-        c.clip();
+        // обрезка по скруглению дорогая: только там, где лучи или блик вылезают за карточку
+        const cut = equipped || (rank && !locked);
+        if (cut) c.clip();
         const gl = c.createRadialGradient(px, py, pr * 0.3, px, py, cw * 0.75);
         gl.addColorStop(0, `rgba(${cr},${cg},${cb},${locked ? 0.15 : 0.45})`);
         gl.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
         c.fillStyle = gl;
-        c.fillRect(x, y, cw, ch);
+        if (cut) c.fillRect(x, y, cw, ch); else c.fill();
         // по редким и эпическим карточкам пробегает косой блик
         if (rank && !locked) {
           const sw = ((time * 0.45 + i * 0.13) % 1.6) - 0.3;
@@ -1997,8 +1999,8 @@
     }));
     ui('play.retry', 610, 146, 70, 78, () => {
       btn('retry', 610, 146, 70, 70, '@retry', restart, 'yellow', 34, true);
-      // мяч застрял, катается без толку или летит слишком долго — палец показывает на «заново»
-      if (sim.started && !modal && (sim.result ? sim.reason === 'stuck' : sim.doomed)) {
+      // долго ничего не происходит, а победы нет — палец показывает на «заново»
+      if (sim.idle && !sim.result && !drawing && !modal) {
         const tap = Math.abs(Math.sin(time * 6)) * 12;
         c.save();
         c.translate(636 - tap * 0.5, 198 + tap);
@@ -2798,13 +2800,13 @@
   const view = () => ({
     x0: -ox / scale, y0: -oy / scale,
     x1: (canvas.clientWidth - ox) / scale, y1: (canvas.clientHeight - oy) / scale,
-    W: P.W, H: P.H, full: landNow,
+    W: P.W, H: P.H, full: landNow || !!window.FULL_BG,
   });
 
   // Поля по бокам на широком экране: просто ровный тёмный фон, без узоров.
   function drawSides() {
     const v = view();
-    if (landNow || (v.x0 > -1 && v.x1 < P.W + 1)) return;
+    if (landNow || window.FULL_BG || (v.x0 > -1 && v.x1 < P.W + 1)) return;
     c.fillStyle = '#1d0636';
     c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
   }
@@ -2940,7 +2942,7 @@
     c.save();
     c.beginPath();
     // в горизонтальном мире рисуем по всему окну: интерфейс прижат к краям экрана и не должен обрезаться
-    if (landNow) c.rect(-ox / scale - 20, -oy / scale - 20, canvas.clientWidth / scale + 40, canvas.clientHeight / scale + 40);
+    if (landNow || window.FULL_BG) c.rect(-ox / scale - 20, -oy / scale - 20, canvas.clientWidth / scale + 40, canvas.clientHeight / scale + 40);
     else c.rect(0, -oy / scale - 20, P.W, canvas.clientHeight / scale + 40);
     c.clip();
 
