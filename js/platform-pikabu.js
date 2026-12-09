@@ -56,9 +56,19 @@
   const can = async (type) => {
     try { const ad = sdk.ads[type]; return ad.isSupported !== false && (await timeout(ad.canShow(), 3000)) === true; } catch (e) { return false; }
   };
+  // пауза на время рекламы: кадры игры откладываются, клавиши не доходят
+  let paused = false, waiting = [];
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (f) => (paused ? (waiting.push(f), 0) : raf(f));
+  for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => { if (paused) e.stopImmediatePropagation(); }, true);
+  function pause(on) {
+    paused = on;
+    window.Sfx.hold(on);
+    if (!on) { const q = waiting; waiting = []; q.forEach((f) => raf(f)); }
+  }
   async function show(type) {
-    window.Sfx.hold(true);
-    try { return await sdk.ads[type].show(); } catch (e) { return null; } finally { window.Sfx.hold(false); }
+    pause(true);
+    try { return await sdk.ads[type].show(); } catch (e) { return null; } finally { pause(false); }
   }
   function makeAds() {
     return {
