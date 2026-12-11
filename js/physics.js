@@ -159,7 +159,19 @@
     b.y += b.vy * dt;
 
     const bump = (v, x, y, kind, solid) => { if (v > 120) sim.events.push({ type: kind, x, y, v, a: sim.normal, solid }); };
-    for (const s of sim.lines) bump(hitSegment(sim, s[0], s[1], s[2], s[3], P.LINE_R, 0.48), b.x, b.y + P.BALL_R, 'bounce');
+    // Нарисованная линия — цепочка коротких отрезков. Сначала бьёт ближайший к мячу, а не первый по порядку:
+    // иначе мяч цепляет торец соседнего отрезка и отлетает не так, как от ровной линии.
+    for (let k = 0; k < 4; k++) {
+      let near = null, best = P.BALL_R + P.LINE_R - 1e-6;
+      for (const s of sim.lines) {
+        const dx = s[2] - s[0], dy = s[3] - s[1], len2 = dx * dx + dy * dy;
+        const u = len2 ? Math.max(0, Math.min(1, ((b.x - s[0]) * dx + (b.y - s[1]) * dy) / len2)) : 0;
+        const d = Math.hypot(b.x - s[0] - dx * u, b.y - s[1] - dy * u);
+        if (d < best) { best = d; near = s; }
+      }
+      if (!near) break;
+      bump(hitSegment(sim, near[0], near[1], near[2], near[3], P.LINE_R, 0.48), b.x, b.y + P.BALL_R, 'bounce');
+    }
     for (const s of L.pads || []) {
       const v = hitSegment(sim, s[0], s[1], s[2], s[3], 16, 0.85, 1000);
       if (v) bump(v, b.x, b.y + P.BALL_R, 'pad');

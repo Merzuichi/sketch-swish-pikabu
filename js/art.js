@@ -1823,8 +1823,9 @@
   // Щит у стены (вид сбоку) в той же манере, что и фронтальный.
   // Стена с той стороны, к которой ближе кольцо.
   function wallBoard(c, x, y, flash = 0) {
-    const left = x <= 360;
-    const edge = left ? 0 : 720;
+    const fw = window.Physics ? window.Physics.W : 720;   // ширина поля: 720 или 1280 (горизонтально)
+    const left = x <= fw / 2;
+    const edge = left ? 0 : fw;
     c.save();
     c.translate(x, y);
     c.scale(left ? 1 : -1, 1);

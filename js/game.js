@@ -230,12 +230,15 @@
     for (const bt of buttons) { const go = bt.go; bt.go = (...a) => inFx(() => go(...a)); }
   }
 
+  const EDGE_PAD = 22;   // отступ кнопок от боковой стенки в горизонтальной игре
   function ui(key, x, y, w, h, fn) {
     const o = layout[key] || {};
     const an = ANCHOR[key] || [0.5, 0.5];
     const v = view(), sc = scale || 1, bw = landNow ? P.W : 720, bh = landNow ? P.H : 1280;
     // по горизонтали: в вертикальном мире — колонка 720, в горизонтальном — весь экран
-    const hx0 = landNow ? v.x0 : 0, hx1 = landNow ? v.x1 : 720;
+    // в горизонтальной игре кнопки у краёв прижаты не к краю окна, а к стенке поля изнутри (стенка — пунктир по x = 4 и P.W - 4)
+    const inField = landNow && screen === 'play' && /^play\./.test(key);
+    const hx0 = landNow ? (inField ? Math.max(v.x0, EDGE_PAD) : v.x0) : 0, hx1 = landNow ? (inField ? Math.min(v.x1, P.W - EDGE_PAD) : v.x1) : 720;
     const il = inset.l / sc, ir = inset.r / sc, it = inset.t / sc, ib = inset.b / sc;
     let dx = an[0] === 0 ? hx0 + il : an[0] === 1 ? hx1 - 720 - ir : (hx0 + hx1) / 2 - 360;
     let dy = an[1] === 0 ? v.y0 + it : an[1] === 1 ? v.y1 - 1280 - ib : v.y0 + an[1] * (v.y1 - v.y0 - 1280);
@@ -540,13 +543,16 @@
   function bubblePos() {
     const L = sim.level;
     if (bubbleAt && bubbleAt.L === L) return bubbleAt;
-    const W = L.land ? 1280 : 720, far = L.ball[0] > W / 2, xs = [far ? 96 : W - 96, far ? W - 96 : 96], SV = window.Solver;
+    const W = L.land ? 1280 : 720, far = L.ball[0] > W / 2, xs = L.land ? [far ? 96 : W - 96, far ? W - 96 : 96, far ? 210 : W - 210, far ? W - 210 : 210] : [far ? 96 : W - 96, far ? W - 96 : 96], SV = window.Solver;
     const spots = [];
     for (let y = L.land ? 320 : 300; y <= (L.land ? 590 : 1080); y += 45) for (const x of xs) spots.push([x, y]);
     const ax = L.move ? L.move.ax : 0;
     const things = [...SV.shapesOf(L), { s: [...L.ball, ...L.ball], r: P.BALL_R },
       { rect: [L.hoop[0] - 102 - ax, L.hoop[1] - 140, L.hoop[0] + 102 + ax, L.hoop[1] + 100] },
-      ...(L.stars || []).map((q) => ({ s: [q[0], q[1], q[0], q[1]], r: P.STAR_R }))];
+      ...(L.stars || []).map((q) => ({ s: [q[0], q[1], q[0], q[1]], r: P.STAR_R })),
+      // зона ветра с вентилятором и линия подсказки тоже не под пузырём
+      ...(L.winds || []).map((w) => ({ rect: [Math.min(w[0], w[2]) - 40, Math.min(w[1], w[3]) - 40, Math.max(w[0], w[2]) + 40, Math.max(w[1], w[3]) + 40] })),
+      ...(L.hint ? [{ s: L.hint, r: P.LINE_R }] : [])];
     let best = null;
     for (const [x, y] of spots) {
       const me = { s: [x, y, x, y + 46], r: 62 }, gap = Math.min(...things.map((t) => SV.gapOf(t, me)));
@@ -1862,9 +1868,25 @@
     });
   }
 
+  // Горизонтальное окно шире поля: лёгкий пунктир показывает, где его границы (от боковых мяч отскакивает).
+  // Боковые стенки поля (от них мяч отскакивает) — пунктир на всю высоту окна. Кнопки стоят внутри поля (см. ui).
+  function fieldEdge() {
+    const v = view();
+    c.save();
+    c.setLineDash([16, 14]);
+    c.lineCap = 'round';
+    c.lineWidth = 4;
+    c.strokeStyle = 'rgba(255,255,255,.4)';
+    c.beginPath();
+    for (const x of [4, P.W - 4]) { c.moveTo(x, v.y0); c.lineTo(x, v.y1); }
+    c.stroke();
+    c.restore();
+  }
+
   function drawPlay() {
     const L = sim.level;
     A.background(c, mode === 'record' ? Math.floor(record.score / 5) : mode === 'daily' ? 2 : mode === 'land' ? 1 : worldOf(levelIndex), time, view());
+    if (landNow) fieldEdge();
     for (const w of L.water || []) A.water(c, w, time, { ripples, ball: sim.started ? sim.ball : null });
     for (const w of L.winds || []) A.wind(c, w, time);
     for (const m of L.magnets || []) A.magnet(c, m[0], m[1], P.MAGNET_R, time);
@@ -2072,7 +2094,7 @@
     }
     if (sim.level.fade) {
       const left = sim.started ? Math.max(0, sim.level.fade - sim.t) : sim.level.fade;
-      menuText(`КРАСКА: ${left.toFixed(1)} С`, 360, 274, 28, left < 0.6 && sim.started ? '#ff9a3c' : '#fff');
+      menuText(`КРАСКА: ${left.toFixed(1)} С`, P.W / 2, 274, 28, left < 0.6 && sim.started ? '#ff9a3c' : '#fff');
     }
     // запас краски
     const left = Math.max(0, 1 - inkUsed / inkMax());
