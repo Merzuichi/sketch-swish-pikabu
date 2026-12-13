@@ -2577,11 +2577,20 @@
     if (name === 'menu') {
       for (const k of [-0.5, 0, 0.5]) { path([[-0.65, k], [0.65, k]]); c.stroke(); }
     } else if (name === 'retry') {
+      // кольцо с просветом сверху; наконечник стоит на конце дуги и смотрит по касательной
+      const r = 0.5, cy = 0.06, a0 = -Math.PI * 0.36, a1 = Math.PI * 1.2;
       c.beginPath();
-      c.arc(0, 0.04 * s, s * 0.52, -Math.PI * 0.35, Math.PI * 1.45);
+      c.arc(0, cy * s, r * s, a0, a1);
       c.stroke();
-      path([[-0.12, -0.78], [-0.12, -0.18], [-0.52, -0.46]]);
+      const ex = Math.cos(a1) * r, ey = cy + Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+      c.save();
+      c.lineJoin = 'round';
+      c.lineWidth = s * 0.08;
+      path([[ex + tx * 0.34, ey + ty * 0.34], [ex + nx * 0.27 - tx * 0.04, ey + ny * 0.27 - ty * 0.04], [ex - nx * 0.27 - tx * 0.04, ey - ny * 0.27 - ty * 0.04]]);
+      c.closePath();
       c.fill();
+      c.stroke();
+      c.restore();
     } else if (name === 'sound' || name === 'mute') {
       path([[-0.65, -0.22], [-0.35, -0.22], [0.02, -0.58], [0.02, 0.58], [-0.35, 0.22], [-0.65, 0.22]]);
       c.closePath();
