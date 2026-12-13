@@ -921,7 +921,9 @@
   }
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const inkMax = () => sim.level.ink * (1 + 0.06 * save.up.ink) * inkBoost;
+  // запас краски одинаковый на всех уровнях (в обеих ориентациях); у «Рекорда» и проверки из редактора свой запас
+  const INK = 760;
+  const inkMax = () => (mode === 'record' || mode === 'test' ? sim.level.ink : INK) * (1 + 0.06 * save.up.ink) * inkBoost;
 
   // Ластик: стирает отрезки рядом с пальцем и возвращает половину краски.
   function eraseAt(x, y) {
