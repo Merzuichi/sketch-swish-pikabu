@@ -14,7 +14,7 @@
     'ТАЮЩАЯ КРАСКА': 'FADING INK', 'Линия исчезает через пару секунд': 'Your line vanishes in seconds',
     'ВПЕРЕМЕШКУ': 'MIXED', 'Все механики вместе': 'Everything at once',
     'ПЛОЩАДКА': 'THE COURT',
-    'Запас краски': 'Ink supply', 'Звёздный магнит': 'Star magnet', 'Щедрый сундук': 'Rich chest', 'Ловит звёзды дальше': 'Longer star reach', '+30 монет в сундуке': '+30 coins per chest', '+6% краски': '+6% ink', 'Монеты за уровень': 'Level coins', '+25% монет': '+25% coins',
+    'Запас краски': 'Ink supply', 'Звёздный магнит': 'Star magnet', 'Щедрый сундук': 'Rich chest', 'Ловит звёзды дальше': 'Longer star reach', '+6 монет в сундуке': '+6 coins per chest', '+6% краски': '+6% ink', 'Монеты за уровень': 'Level coins', '+25% монет': '+25% coins',
     'Пройди уровень дня': 'Beat the daily level', 'ЗАДАНИЕ ВЫПОЛНЕНО!': 'TASK COMPLETE!', 'Не хватает монет': 'Not enough coins',
     'БОИНГ!': 'BOING!', 'БОНК!': 'BONK!', 'ТУК!': 'THUD!', 'БАМ!': 'BAM!', 'ДЗЫНЬ!': 'CLANG!', 'БУМ!': 'BOOM!',
     'ПОП!': 'POP!', 'ВЖИК!': 'ZIP!', 'ВЖУХ!': 'WHOOSH!', 'ЧИСТО!': 'SWISH!', 'СУПЕР!': 'SUPER!', 'ЕСТЬ!': 'NICE!',

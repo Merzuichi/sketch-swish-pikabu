@@ -37,7 +37,7 @@
   const UPGRADES = [
     { id: 'ink', name: 'Запас краски', desc: '+6% краски', icon: 'ink', prices: [80, 160, 280, 450, 700] },
     { id: 'magnet', name: 'Звёздный магнит', desc: 'Ловит звёзды дальше', prices: [100, 200, 350, 550, 800] },
-    { id: 'chest', name: 'Щедрый сундук', desc: '+30 монет в сундуке', prices: [120, 220, 360, 540, 760] },
+    { id: 'chest', name: 'Щедрый сундук', desc: '+6 монет в сундуке', prices: [120, 220, 360, 540, 760] },
   ];
 
   // ---------- сохранение ----------
@@ -52,7 +52,7 @@
   if (cloud) cloud.now = () => save;
   try { Object.assign(save, (cloud && cloud.data) || JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* без хранилища */ }
   save.up = Object.assign({ ink: 0, coins: 0, magnet: 0, chest: 0 }, save.up);
-  const chestPrize = () => 100 + 30 * save.up.chest;   // сколько монет лежит в сундуке
+  const chestPrize = () => 20 + 6 * save.up.chest;   // сколько монет лежит в сундуке
   // мяч или кисть убрали из магазина — надеваем стандартные
   if (!window.Art.SKINS.some((s) => s.id === save.skin)) save.skin = 'classic';
   if (!window.Art.BRUSHES.some((b) => b.id === save.brush)) save.brush = 'white';
@@ -716,15 +716,13 @@
       win.reward = w;
       win.coins += 200;
     }
-    win.chestFrom = save.chests % 5;   // сколько пятых сундука было закрашено до этой победы (победы подряд)
-    // каждая победа (и повторная) закрашивает пятую часть сундука
+    // сундук открывается после каждой победы (и повторной): шкала заливается целиком
     save.chests++;
-    if (save.chests % 5 === 0) {
-      win.chest = true;
-      win.coins += chestPrize();
-    }
-    // 100 монет сундука начисляются в сцене сундука, в момент открытия
-    win.chestTo = save.chests % 5 || 5;
+    win.chest = true;
+    win.coins += chestPrize();
+    win.chestFrom = 0;
+    win.chestTo = 5;
+    // монеты сундука начисляются в сцене сундука, в момент открытия
     addCoins(win.coins - (win.chest ? chestPrize() : 0), 360, 790);
   }
 
@@ -790,7 +788,7 @@
     trackEnd();
     if (sim.result === 'win') {
       if (mode === 'record') { nextRecordBall(); return; }
-      // окно победы; на 5-й победе подряд шкала заполняется, и после неё появляется сундук (drawChestProgress)
+      // окно победы; шкала заполняется, и после неё появляется сундук (drawChestProgress)
       modal = 'win';
       chestFx = { ready: false };
     } else {
@@ -799,8 +797,6 @@
         save.record = Math.max(save.record, record.score);
         persist();
       }
-      // сундук — за победы подряд: проигрыш обнуляет набранные части
-      if (mode === 'levels' && save.chests % 5) save.chests -= save.chests % 5;
       if (mode === 'levels') { save.loseN = (save.loseN || 0) + 1; persist(); }
       modal = 'lose';   // без звука поражения: окно появляется тихо
     }
@@ -1350,18 +1346,6 @@
       c.restore();
     }
     c.restore();
-    // пять делений прогресса под сундуком
-    const filled = Math.floor(p * 5 + 0.001);
-    for (let i = 0; i < 5; i++) {
-      const x = cx - 56 + i * 28, y = foot + 22;
-      c.beginPath();
-      c.arc(x, y, 8, 0, Math.PI * 2);
-      c.fillStyle = i < filled ? '#ffc21a' : '#e2dcef';
-      c.fill();
-      c.lineWidth = 2.5;
-      c.strokeStyle = i < filled ? '#d88a00' : '#c6bddb';
-      c.stroke();
-    }
   }
 
   function pulsing(cx, cy, fn) {
