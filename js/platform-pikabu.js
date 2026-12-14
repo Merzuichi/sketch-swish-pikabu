@@ -63,7 +63,7 @@
   for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => { if (paused) e.stopImmediatePropagation(); }, true);
   function pause(on) {
     paused = on;
-    window.Sfx.hold(on);
+    if (window.Sfx) window.Sfx.hold(on);   // при загрузке звука ещё может не быть
     if (!on) { const q = waiting; waiting = []; q.forEach((f) => raf(f)); }
   }
   async function show(type) {
@@ -129,9 +129,22 @@
   (async () => {
     await connect();
     if (sdk || !DEV) window.Ads = makeAds();   // локально без SDK остаётся заглушка рекламы
+    // реклама при загрузке (только на телефонах, до gameStarted): идёт одновременно с загрузкой игры,
+    // игра и звук на паузе, пока она на экране; если показать нельзя — игра стартует без задержки
+    const preloader = (async () => {
+      if (!sdk || !(await can('preloader'))) return;
+      busy = true;
+      pause(true);
+      try {
+        const r = await timeout(sdk.ads.preloader.show(), 60000);
+        track('ad_preloader', { [r && r.rendered ? 'shown' : 'not_shown']: 1 });
+      } catch (e) { /* не показалась или зависла — просто играем */ } finally { busy = false; pause(false); }
+    })();
     for (const src of window.GAME_SCRIPTS) await script(src);
+    if (paused && window.Sfx) window.Sfx.hold(true);   // звук появился, пока реклама ещё на экране
     const fonts = document.fonts ? Promise.all([700, 900].map((w) => document.fonts.load(w + ' 40px Rubik', 'AЖ'))) : null;
     await timeout(Promise.resolve(fonts), 2500).catch(() => {});
+    await preloader;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (sdk) try { sdk.gameStarted(); } catch (e) { console.warn('[Пикабу]', e); }
       track('game_loaded', { load: Math.round((Date.now() - started) / 1000) + 's' });
