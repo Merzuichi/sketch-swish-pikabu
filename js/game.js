@@ -760,7 +760,8 @@
   }
   window.addEventListener('pagehide', () => track('game_closed', { [screen === 'play' && (mode === 'levels' || mode === 'daily') ? levelName() : screen]: 1 }));
 
-  // реклама площадки между уровнями (js/platform.js); без площадки — сразу дальше
+  // реклама площадки в паузах: «Дальше» и «Ещё раз» после победы, «Ещё раз» после проигрыша, выход в меню;
+  // частоту ограничивает площадка (Пикабу — не чаще раза в 2 минуты); без площадки — сразу дальше
   let adsWait = false;
   function between(go) {
     if (!window.Ads || !window.Ads.between) { go(); return; }
@@ -2527,7 +2528,7 @@
       btn('resume', 634, 306, 60, 60, '@close', () => { modal = null; }, 'close', 32, true);   // крестик на правом верхнем углу, как у остальных окон
       btn('resume2', 110, 520, 500, 120, 'ДАЛЬШЕ', () => { modal = null; }, 'green', 56, true);
       btn('again', 110, 668, 500, 100, 'ЗАНОВО', restart, 'yellow', 42, true);
-      btn('menu', 110, 796, 500, 100, 'МЕНЮ', () => { modal = null; screen = 'menu'; }, 'pink', 42, true);
+      btn('menu', 110, 796, 500, 100, 'МЕНЮ', () => between(() => { modal = null; screen = 'menu'; }), 'pink', 42, true);
     } else if (modal === 'hintAsk') {
       // подтверждение подсказки: честно говорим, что будет реклама (требование площадок)
       panelFrame(90, 420, 540, 470);
@@ -2612,14 +2613,14 @@
       else if (win.daily) A.text(c, win.land ? 'Уровень пройден!' : 'Уровень дня пройден!', 360, 640, 32, '#c21a8c');
       if (win.daily) {
         pulsing(360, 894, () => btn('next', 180, 850, 360, 92, 'В МЕНЮ', () => { modal = null; screen = 'menu'; }, 'green', 40, true));
-        btn('again', 220, 966, 280, 70, 'ЕЩЁ РАЗ', restart, 'yellow', 30, true);
+        btn('again', 220, 966, 280, 70, 'ЕЩЁ РАЗ', () => between(restart), 'yellow', 30, true);
       } else {
         const last = levelIndex === LEVELS.length - 1;
         const locked = !last && !levelOpen(levelIndex + 1);
         pulsing(360, 894, () => btn('next', 180, 850, 360, 92, last || locked ? 'К УРОВНЯМ' : 'ДАЛЬШЕ', () => {
           if (last || locked) { modal = null; openMap(); if (locked) mapWorld = worldOf(levelIndex + 1); } else between(() => startLevel(levelIndex + 1));
         }, 'green', last || locked ? 34 : 42, true));
-        btn('again', 220, 966, 280, 70, 'ЕЩЁ РАЗ', () => startLevel(levelIndex), 'yellow', 30, true);
+        btn('again', 220, 966, 280, 70, 'ЕЩЁ РАЗ', () => between(() => startLevel(levelIndex)), 'yellow', 30, true);
       }
     } else if (modal === 'lose') {
       const rec = mode === 'record';
@@ -2644,7 +2645,7 @@
       A.text(c, rec ? `Счёт: ${record.score}` : sim.reason === 'bomb' ? 'БУМ!' : sim.reason === 'saw' ? 'ВЖИК!' : sim.reason === 'spike' ? 'ПОП!' : 'МИМО!', 360, top + 62, 60);
       const msg = rec ? (record.best ? 'Новый рекорд!' : `Рекорд: ${save.record}`) : 'Почти получилось!';
       A.text(c, msg, 360, top + 190, 52, GRAY);
-      btn('again', BX, top + 250, BW, 120, 'ЕЩЁ РАЗ', restart, 'green', 56, true);
+      btn('again', BX, top + 250, BW, 120, 'ЕЩЁ РАЗ', () => between(restart), 'green', 56, true);
       offers.forEach((o, i) => {
         const y = rowY(i), cy = y + 50;
         (o.ad ? pulsing : (x, yy, f) => f())(360, cy, () => btn(o.id, BX, y, BW, 100, '', o.ad ? o.go : pay(o.price, o.go, 800), o.color, 28, true, () => {
@@ -2663,7 +2664,7 @@
           }
         }));
       });
-      if (!offers.length) btn('menu', BX, rowY(0), BW, 100, 'МЕНЮ', () => { modal = null; screen = 'menu'; }, 'pink', 42, true);
+      if (!offers.length) btn('menu', BX, rowY(0), BW, 100, 'МЕНЮ', () => between(() => { modal = null; screen = 'menu'; }), 'pink', 42, true);
     } else if (modal === 'gift') {
       const ready = save.giftDay !== today();
       const claimed = save.giftStreak % 7;

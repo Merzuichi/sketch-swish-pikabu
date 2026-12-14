@@ -5,7 +5,7 @@
   const SDK_URL = 'https://games.pikabu.ru/sdk/sdk.js';
   const LOCAL_KEY = 'dunk-doodle-v1', CLOUD_KEY = 'save';
   const AD_GAP = 120000;       // реклама между уровнями — не чаще раза в 2 минуты
-  const FIRST_AD = 60000;      // и не в первую минуту
+  const FIRST_AD = 30000;      // и не в первые полминуты
   const DEV = location.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname);
   // SDK работает только во фрейме Пикабу; локально — лишь по ?sdk=1
   const USE_SDK = DEV ? /[?&]sdk=1\b/.test(location.search) : window.parent !== window;
