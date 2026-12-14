@@ -3657,8 +3657,22 @@
   }
 
   // Магнит: крупная подкова в обводке; поле — пунктирные кольца, бегущие внутрь.
-  function magnet(c, x, y, R, t) {
-    disc(c, x, y, R, 'rgba(255,90,120,.06)');
+  // ball — мяч, когда игра идёт: в поле магнит светится, дрожит и тянет к мячу бегущие волны
+  function magnet(c, x, y, R, t, ball) {
+    const d = ball ? Math.hypot(ball.x - x, ball.y - y) : 1e9, k = d < R ? 1 - d / R : 0;
+    disc(c, x, y, R, `rgba(255,90,120,${0.06 + 0.16 * Math.min(1, k * 2.5)})`);
+    if (k > 0) {
+      const a = Math.atan2(ball.y - y, ball.x - x), len = d - 40;
+      c.save(); c.translate(x, y); c.rotate(a); c.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const u = 1 - ((t * 2.2 + i / 4) % 1), r = 40 + u * len, w = 22 + u * 30;
+        c.globalAlpha = Math.min(1, 0.35 + k * 1.6) * Math.sin(u * Math.PI);
+        c.lineWidth = 7; c.strokeStyle = '#ff5c86';
+        c.beginPath(); c.arc(-r * 0.15, 0, r, -w / r, w / r); c.stroke();
+      }
+      c.restore(); c.globalAlpha = 1;
+      x += Math.sin(t * 70) * 4 * Math.min(1, k * 3); y += Math.cos(t * 83) * 3 * Math.min(1, k * 3);
+    }
     c.save();
     c.setLineDash([14, 16]);
     c.lineWidth = 4;

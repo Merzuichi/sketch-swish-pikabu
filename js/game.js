@@ -1876,7 +1876,13 @@
     if (landNow) fieldEdge();
     for (const w of L.water || []) A.water(c, w, time, { ripples, ball: sim.started ? sim.ball : null });
     for (const w of L.winds || []) A.wind(c, w, time);
-    for (const m of L.magnets || []) A.magnet(c, m[0], m[1], P.MAGNET_R, time);
+    (L.magnets || []).forEach((m, i) => {
+      const b = sim.started && !sim.result ? sim.ball : null;
+      A.magnet(c, m[0], m[1], P.MAGNET_R, time, b);
+      // мяч влетел в поле — подпись, чтобы было видно, что это магнит его тянет
+      const inside = b && Math.hypot(b.x - m[0], b.y - m[1]) < P.MAGNET_R;
+      if (inside && !(sim.magIn || (sim.magIn = []))[i]) { sim.magIn[i] = true; popup('ПРИТЯГИВАЕТ!', m[0], m[1] - 80, '#ff8fb0', 40, 0.6); }
+    });
     const h = P.hoopPos(sim);
     A.hoopBack(c, h.x, h.y, L.wall, board);
     for (const p of L.portals || []) {

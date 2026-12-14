@@ -16,7 +16,7 @@
     'ПЛОЩАДКА': 'THE COURT',
     'Запас краски': 'Ink supply', 'Звёздный магнит': 'Star magnet', 'Щедрый сундук': 'Rich chest', 'Ловит звёзды дальше': 'Longer star reach', '+6 монет в сундуке': '+6 coins per chest', '+6% краски': '+6% ink', 'Монеты за уровень': 'Level coins', '+25% монет': '+25% coins',
     'Пройди уровень дня': 'Beat the daily level', 'ЗАДАНИЕ ВЫПОЛНЕНО!': 'TASK COMPLETE!', 'Не хватает монет': 'Not enough coins',
-    'БОИНГ!': 'BOING!', 'БОНК!': 'BONK!', 'ТУК!': 'THUD!', 'БАМ!': 'BAM!', 'ДЗЫНЬ!': 'CLANG!', 'БУМ!': 'BOOM!',
+    'БОИНГ!': 'BOING!', 'ПРИТЯГИВАЕТ!': 'PULLING!', 'Перелети стенку': 'Fly over the wall', 'Узкая щель': 'Narrow gap', 'Между бомб': 'Between the bombs', 'Отскок от бруска': 'Bounce off the bar', 'Кольцо едет': 'Moving hoop', 'Высокое кольцо': 'High hoop', 'БОНК!': 'BONK!', 'ТУК!': 'THUD!', 'БАМ!': 'BAM!', 'ДЗЫНЬ!': 'CLANG!', 'БУМ!': 'BOOM!',
     'ПОП!': 'POP!', 'ВЖИК!': 'ZIP!', 'ВЖУХ!': 'WHOOSH!', 'ЧИСТО!': 'SWISH!', 'СУПЕР!': 'SUPER!', 'ЕСТЬ!': 'NICE!',
     'КИСТИ': 'BRUSHES', 'НАСТРОЙКИ': 'SETTINGS', 'Настройки': 'Settings', 'МУЗЫКА': 'MUSIC', 'ЗВУКИ': 'SOUNDS',
     'ЯЗЫК': 'LANGUAGE', 'ВКЛ': 'ON', 'ВЫКЛ': 'OFF', 'ГОТОВО': 'DONE',
